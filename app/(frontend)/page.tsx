@@ -7,7 +7,8 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ProjectCard } from "@/components/ProjectCard";
 import { MediaGallery, type MediaItem } from "@/components/MediaGallery";
-import { RevealGroup, RevealItem } from "@/components/Reveal";
+import { HeroMedia, RevealGroup, RevealItem } from "@/components/Reveal";
+import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { imageAlt, imageSrc } from "@/lib/media";
 import { lexicalToParagraphs } from "@/lib/lexical";
 import { pageMetadata, siteDescription, siteName } from "@/lib/site";
@@ -180,7 +181,7 @@ export default async function Home() {
             {/* Page-load entrance: the copy staggers in line by line. */}
             <RevealGroup className="lg:col-span-6 space-y-6 z-10">
               <RevealItem>
-                <div className="inline-block rounded-full border border-secondary bg-secondary-container px-4 py-1 text-label-caps font-semibold text-on-secondary-container">
+                <div className="inline-block rounded-full border px-4 py-1 text-label-caps font-semibold text-on-secondary-container">
                   Antenna &amp; RF Research &middot; KNUST
                 </div>
               </RevealItem>
@@ -212,22 +213,10 @@ export default async function Home() {
                 </Link>
               </RevealItem>
             </RevealGroup>
-            {/* hero Video */}
-            <div className="lg:col-span-6 relative">
-              <div className="aspect-video bg-primary-container rounded-lg overflow-hidden">
-                {/* youtube-nocookie keeps YouTube from setting tracking cookies
-                    until the visitor actually presses play. */}
-                <iframe
-                  className="w-full h-full"
-                  src="https://www.youtube-nocookie.com/embed/8ne8dcFD0Bw"
-                  title="ARGG — Antenna Research Group Ghana"
-                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                  loading="lazy"
-                />
-              </div>
-            </div>
+            {/* hero slideshow: photos from public/hero_images */}
+            <HeroMedia className="lg:col-span-6 relative" delay={0.2} fromScale={0.97}>
+              <HeroSlideshow />
+            </HeroMedia>
           </div>
         </section>
 
