@@ -1,6 +1,6 @@
 /**
- * Seeds the Page Heroes, FAQs, Projects, Researchers, Bootcamps and Gallery
- * collections, and the Contact Details global, with the content that used to be hard-coded in
+ * Seeds the Page Heroes, FAQs, Projects, Researchers, Bootcamps, Gallery and
+ * Slideshow collections, and the Contact Details global, with the content that used to be hard-coded in
  * the page components, uploading the images each row needs to the media bucket
  * along the way.
  *
@@ -34,13 +34,15 @@ const uploadOnce = async (
   cache: Map<string, number>,
   file: string,
   alt: string,
+  /** Focal point as percentages; Payload defaults to the centre (50/50). */
+  focal?: { x?: number; y?: number },
 ): Promise<number> => {
   const cached = cache.get(file);
   if (cached !== undefined) return cached;
 
   const media = await payload.create({
     collection: 'media',
-    data: { alt },
+    data: { alt, focalX: focal?.x ?? 50, focalY: focal?.y ?? 50 },
     filePath: path.join(publicDir, file),
   });
 
@@ -258,6 +260,35 @@ const gallery = [
   },
 ];
 
+// Photos for the home page slideshow, in the order it plays them. `focalY` is
+// how far down the photo the crop is anchored (as a CSS object-position): the
+// frame is landscape on most screens and three of these are portrait, so it
+// keeps the people in view.
+const slideshow = [
+  {
+    imageFile: 'hero_images/PXL_20261114_161941689.jpg',
+    focalY: 60,
+    description: 'A handheld two-way radio held up at the roadside during a signal test',
+  },
+  {
+    imageFile: 'hero_images/PXL_20261113_124943654.jpg',
+    focalY: 50,
+    description:
+      'Researchers running an antenna measurement on the lawn beside a parked aircraft, with a campus building behind them',
+  },
+  {
+    imageFile: 'hero_images/PXL_20261113_170817637.jpg',
+    focalY: 80,
+    description:
+      'Team members taking field measurements on the grass in front of a multi-storey campus building',
+  },
+  {
+    imageFile: 'hero_images/PXL_20261113_170847868.jpg',
+    focalY: 45,
+    description: 'Students driving an antenna mast into the ground while setting up a field test',
+  },
+];
+
 // The Contact Details global. The socials are the group's own accounts, taken
 // from the Links page. Email and phone are deliberately absent: nobody has
 // given the group's real ones, and a contact page is the last place to guess —
@@ -348,6 +379,20 @@ const seed = async () => {
       await payload.create({ collection: 'gallery', data: { ...item, image } });
     }
     payload.logger.info(`gallery: seeded ${gallery.length} row(s).`);
+  }
+
+  const existingSlides = await payload.count({ collection: 'slideshow' });
+  if (existingSlides.totalDocs > 0) {
+    payload.logger.info(
+      `slideshow: ${existingSlides.totalDocs} row(s) already present — skipping.`,
+    );
+  } else {
+    // Created one at a time, in order, so `_order` follows the array.
+    for (const { imageFile, focalY, description } of slideshow) {
+      const image = await uploadOnce(payload, uploads, imageFile, description, { y: focalY });
+      await payload.create({ collection: 'slideshow', data: { description, image } });
+    }
+    payload.logger.info(`slideshow: seeded ${slideshow.length} row(s).`);
   }
 
   const existingHeroes = await payload.count({ collection: 'page-heroes' });

@@ -16,6 +16,7 @@ import { Media } from './collections/Media';
 import { PageHeroes } from './collections/PageHeroes';
 import { Projects } from './collections/Projects';
 import { Researchers } from './collections/Researchers';
+import { Slideshow } from './collections/Slideshow';
 import { Users } from './collections/Users';
 import { ContactDetails } from './globals/ContactDetails';
 import { HomeHero } from './globals/HomeHero';
@@ -38,6 +39,7 @@ export default buildConfig({
     Researchers,
     Bootcamps,
     Gallery,
+    Slideshow,
     ContactMessages,
     Media,
   ],

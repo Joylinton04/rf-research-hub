@@ -8,7 +8,7 @@ import { Footer } from "@/components/Footer";
 import { ProjectCard } from "@/components/ProjectCard";
 import { MediaGallery, type MediaItem } from "@/components/MediaGallery";
 import { HeroMedia, RevealGroup, RevealItem } from "@/components/Reveal";
-import { HeroSlideshow } from "@/components/HeroSlideshow";
+import { HeroSlideshow, type Slide } from "@/components/HeroSlideshow";
 import { HeroQuestion } from "@/components/HeroQuestion";
 import { imageAlt, imageSrc } from "@/lib/media";
 import { lexicalToParagraphs } from "@/lib/lexical";
@@ -48,6 +48,32 @@ export default async function Home() {
   // Editable in the admin panel at /admin → Globals → Home Hero.
   const payload = await getPayload({ config });
   const hero = await payload.findGlobal({ slug: "home-hero" });
+
+  // Editable in the admin panel at /admin → Collections → Slideshow, played in
+  // the editor's `_order`. depth 1 so each `image` arrives as a Media doc with
+  // its URLs and focal point. Rows whose upload did not come back populated
+  // are dropped rather than handed to next/image without a src.
+  const { docs: slideRows } = await payload.find({
+    collection: "slideshow",
+    sort: "_order",
+    limit: 20,
+    depth: 1,
+  });
+  const slides: Slide[] = slideRows.flatMap((row) => {
+    // The 1280px copy: the frame is at most ~700px wide, so that covers
+    // high-density screens, and next/image derives the smaller files from it.
+    const src = imageSrc(row.image, "feature");
+    if (!src || typeof row.image !== "object") return [];
+    const { focalX, focalY } = row.image;
+    return [
+      {
+        id: row.id,
+        src,
+        alt: row.description,
+        position: `${focalX ?? 50}% ${focalY ?? 50}%`,
+      },
+    ];
+  });
 
   // Feeds the Organization block below. Same global the Contact page renders,
   // so the structured data and the visible contact details stay in step.
@@ -204,9 +230,9 @@ export default async function Home() {
                 </Link>
               </RevealItem>
             </RevealGroup>
-            {/* hero slideshow: photos from public/hero_images */}
+            {/* hero slideshow: photos from the Slideshow collection */}
             <HeroMedia className="lg:col-span-7 relative" delay={0.2} fromScale={0.97}>
-              <HeroSlideshow />
+              <HeroSlideshow slides={slides} />
             </HeroMedia>
           </div>
         </section>

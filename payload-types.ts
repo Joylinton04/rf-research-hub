@@ -74,6 +74,7 @@ export interface Config {
     researchers: Researcher;
     bootcamps: Bootcamp;
     gallery: Gallery;
+    slideshow: Slideshow;
     'contact-messages': ContactMessage;
     media: Media;
     'payload-kv': PayloadKv;
@@ -90,6 +91,7 @@ export interface Config {
     researchers: ResearchersSelect<false> | ResearchersSelect<true>;
     bootcamps: BootcampsSelect<false> | BootcampsSelect<true>;
     gallery: GallerySelect<false> | GallerySelect<true>;
+    slideshow: SlideshowSelect<false> | SlideshowSelect<true>;
     'contact-messages': ContactMessagesSelect<false> | ContactMessagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -467,6 +469,26 @@ export interface Gallery {
   createdAt: string;
 }
 /**
+ * Photos in the home page slideshow. Drag rows to reorder them; the top row is shown first.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "slideshow".
+ */
+export interface Slideshow {
+  id: number;
+  _order?: string | null;
+  /**
+   * The photo. The slideshow frame is wider than it is tall on most screens, so a portrait photo is cropped: set the focal point on the image (Media → the photo) to keep the people in view.
+   */
+  image: number | Media;
+  /**
+   * What is in the photo, in one sentence. Screen readers read it out in place of the image, so describe what is visible.
+   */
+  description: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Messages sent through the contact form. Newest first.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -542,6 +564,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'gallery';
         value: number | Gallery;
+      } | null)
+    | ({
+        relationTo: 'slideshow';
+        value: number | Slideshow;
       } | null)
     | ({
         relationTo: 'contact-messages';
@@ -705,6 +731,17 @@ export interface GallerySelect<T extends boolean = true> {
   title?: T;
   category?: T;
   date?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "slideshow_select".
+ */
+export interface SlideshowSelect<T extends boolean = true> {
+  _order?: T;
+  image?: T;
   description?: T;
   updatedAt?: T;
   createdAt?: T;
