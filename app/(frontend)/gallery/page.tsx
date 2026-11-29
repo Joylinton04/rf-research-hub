@@ -36,7 +36,10 @@ export default async function GalleryPage() {
   // height before the file arrives, so the layout does not jump as it loads.
   const images: GalleryImage[] = docs.flatMap((row) => {
     const media = typeof row.image === 'object' && row.image ? row.image : null;
-    const src = imageSrc(row.image, 'card');
+    // The largest stored copy; the grid and the viewer both derive their
+    // smaller files from it, so nothing is an enlarged 768px file on a sharp
+    // screen. sharp skips sizes wider than the source, hence the fallbacks.
+    const src = imageSrc(row.image, 'feature') ?? imageSrc(row.image, 'card');
 
     if (!src || !media?.width || !media?.height) return [];
 
@@ -44,9 +47,6 @@ export default async function GalleryPage() {
       {
         id: row.id,
         src,
-        // sharp skips any size wider than the source, so a small upload has no
-        // `feature` and the lightbox falls back to the tile's file.
-        fullSrc: imageSrc(row.image, 'feature') ?? src,
         width: media.width,
         height: media.height,
         title: row.title,
@@ -65,22 +65,20 @@ export default async function GalleryPage() {
         {/* Unless the editor picks a backdrop for this hero, it is the first
             photograph in the grid's order, so the page needs no file of its
             own in /public. */}
-        <PageHero page="gallery" fallbackImage={images[0]?.fullSrc} />
+        <PageHero page="gallery" fallbackImage={images[0]?.src} />
 
-        <section className="border-b border-outline-variant bg-surface-container-low px-6 py-16 lg:px-12 lg:py-24">
+        <section
+          aria-label="Photographs"
+          className="border-b border-outline-variant bg-surface px-6 py-12 lg:px-12 lg:py-20"
+        >
           <div className="mx-auto max-w-container-max">
-            <div className="mb-12 border-b border-outline-variant pb-4">
-              <h2 className="font-headline-lg text-headline-lg text-primary">
-                From the Lab
-              </h2>
-              <p className="mt-1 font-body-md text-body-md text-on-surface-variant">
-                {images.length > 0
-                  ? 'Select any photograph to view it full size.'
-                  : 'No photographs have been published yet.'}
+            {images.length > 0 ? (
+              <GalleryGrid images={images} />
+            ) : (
+              <p className="font-body-md text-body-md text-on-surface-variant">
+                No photographs have been published yet.
               </p>
-            </div>
-
-            {images.length > 0 && <GalleryGrid images={images} />}
+            )}
           </div>
         </section>
       </main>

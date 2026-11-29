@@ -85,7 +85,7 @@ export const HeroSlideshow = () => {
     <section
       aria-roledescription="carousel"
       aria-label="Photos from the group's field work"
-      className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-outline-variant bg-primary-container"
+      className="group relative aspect-[4/5] sm:aspect-[4/3] lg:aspect-auto lg:h-[calc(80vh-6rem)] overflow-hidden rounded-lg border border-outline-variant bg-primary-container"
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
       onFocus={() => setHovering(true)}
@@ -113,7 +113,7 @@ export const HeroSlideshow = () => {
             fill
             placeholder="blur"
             preload={i === 0}
-            sizes="(min-width: 1280px) 620px, (min-width: 1024px) 50vw, 100vw"
+            sizes="(min-width: 1280px) 700px, (min-width: 1024px) 58vw, 100vw"
             className="object-cover"
             style={{ objectPosition: slide.position }}
           />

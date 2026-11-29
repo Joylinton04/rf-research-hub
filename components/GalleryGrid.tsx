@@ -1,217 +1,301 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { X, ChevronLeft, ChevronRight, Expand } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export interface GalleryImage {
   /** Row id from the Gallery collection, used as the React key. */
   id: number;
-  /** Media URL for the tile — the `card` derivative where there is one. */
+  /** The largest stored copy (`feature`, 1280px wide, where there is one).
+   *  next/image derives the smaller files for the grid from it, so a tile on a
+   *  high-density screen is never an enlarged 768px file. */
   src: string;
-  /** Larger derivative for the lightbox, which renders the photo much bigger. */
-  fullSrc: string;
-  /** Intrinsic dimensions of the original, so the masonry column reserves the
-   *  right height before the file loads and nothing reflows. The derivatives
-   *  are resized on width alone, so the ratio holds for every one of them. */
+  /** Pixel size of the original. The stored copies are resized on width only,
+   *  so this ratio holds for every one of them. */
   width: number;
   height: number;
   title: string;
-  /** Small caps chip above the title. */
+  /** Groups the photos in the filter bar. Shown as the editor typed it. */
   category: string;
-  /** One line describing what is actually in the frame. */
+  /** What is in the frame; shown in the viewer. */
   description: string;
-  /** Alt text — the editor's wording on the Media row, else the description. */
+  /** Alt text: the editor's wording on the Media row, else the description. */
   alt: string;
 }
 
-interface GalleryGridProps {
-  images: GalleryImage[];
-}
+/** Height a row aims for before it stretches to fill the line, in px. */
+const ROW_HEIGHT = 260;
+
+const ALL = 'All';
 
 /**
- * Masonry gallery with a lightbox.
+ * The gallery as justified rows: every photo in a row is the same height and
+ * keeps its own shape, and each row fills the full width. Nothing is cropped,
+ * so a portrait shot is never cut down to a landscape slot.
  *
- * The images run from 1.33:1 to 2.22:1, so a fixed-aspect grid would have to
- * crop the panoramas hard to keep its rhythm. CSS columns let every tile keep
- * its own shape — nothing is cropped at any breakpoint, and the varied heights
- * are what gives the layout its texture.
+ * Done in CSS alone: each tile's flex-basis and flex-grow are proportional to
+ * its aspect ratio, so the free space in a line is shared out in a way that
+ * keeps their heights equal. A spacer at the end soaks up the last line's free
+ * space, so a short last row stays at its natural height instead of blowing
+ * one photo up to full width.
  */
-export const GalleryGrid: React.FC<GalleryGridProps> = ({ images }) => {
-  // Index of the open image, or null when the lightbox is closed.
+export const GalleryGrid = ({ images }: { images: GalleryImage[] }) => {
+  // Categories in the order they first appear, with how many photos each has.
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const image of images) counts.set(image.category, (counts.get(image.category) ?? 0) + 1);
+    return [...counts];
+  }, [images]);
+
+  const [filter, setFilter] = useState(ALL);
+  const shown = filter === ALL ? images : images.filter((image) => image.category === filter);
+
+  // Index into `shown` of the photo open in the viewer, or null when closed.
   const [openAt, setOpenAt] = useState<number | null>(null);
-  const isOpen = openAt !== null;
-
-  const dialogRef = useRef<HTMLDivElement>(null);
-  // Whatever was focused before opening, so focus can go back there on close
-  // instead of jumping to the top of the document.
-  const lastFocused = useRef<HTMLElement | null>(null);
-
-  const open = (index: number) => {
-    lastFocused.current = document.activeElement as HTMLElement | null;
-    setOpenAt(index);
-  };
-
-  const close = useCallback(() => {
-    setOpenAt(null);
-    lastFocused.current?.focus();
-  }, []);
-
-  const step = useCallback(
-    (delta: number) => {
-      // Wraps, so the arrows never dead-end at either edge.
-      setOpenAt((current) =>
-        current === null ? current : (current + delta + images.length) % images.length,
-      );
-    },
-    [images.length],
-  );
-
-  // Keyboard control, and the scroll lock that keeps the page behind the
-  // overlay from moving under the pointer.
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-      else if (event.key === 'ArrowRight') step(1);
-      else if (event.key === 'ArrowLeft') step(-1);
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialogRef.current?.focus();
-
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isOpen, close, step]);
-
-  const active = openAt === null ? null : images[openAt];
 
   return (
     <>
-      <div className="columns-1 gap-5 sm:columns-2 lg:columns-3 [&>*]:mb-5">
-        {images.map((image, index) => (
-          <figure key={image.id} className="break-inside-avoid">
-            <button
-              type="button"
-              onClick={() => open(index)}
-              aria-label={`Enlarge: ${image.title}`}
-              className="group block w-full cursor-pointer overflow-hidden rounded-lg border border-outline-variant bg-surface-container text-left transition-all duration-300 hover:border-primary hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      {/* Only worth filtering when there is more than one category. */}
+      {categories.length > 1 && (
+        <nav aria-label="Filter photographs by category" className="-mx-6 mb-8 overflow-x-auto px-6 lg:mx-0 lg:px-0">
+          {/* The type size sits on the list, not the buttons: cn() (tailwind-merge)
+              reads the custom `text-body-sm` and a colour like `text-primary`
+              as the same property and would drop the size. */}
+          <ul className="flex min-w-max gap-x-7 border-b border-outline-variant font-body-sm text-body-sm">
+            {[[ALL, images.length] as const, ...categories].map(([name, count]) => {
+              const active = filter === name;
+              return (
+                <li key={name}>
+                  <button
+                    type="button"
+                    onClick={() => setFilter(name)}
+                    aria-pressed={active}
+                    className={cn(
+                      '-mb-px flex cursor-pointer items-baseline gap-1.5 border-b-2 pb-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
+                      active
+                        ? 'border-secondary font-semibold text-primary'
+                        : 'border-transparent text-on-surface-variant hover:text-primary',
+                    )}
+                  >
+                    {name}
+                    <span className="tabular-nums text-outline">{count}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
+
+      <ul className="flex flex-wrap gap-x-3 gap-y-8 lg:gap-x-4">
+        {shown.map((image, index) => {
+          const ratio = image.width / image.height;
+          return (
+            <li
+              key={image.id}
+              style={{ flexGrow: ratio, flexBasis: `${ratio * ROW_HEIGHT}px` }}
+              className="min-w-0"
             >
-              <div className="relative overflow-hidden">
-                <Image
-                  src={image.src}
-                  alt={image.alt}
-                  width={image.width}
-                  height={image.height}
-                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                  className="h-auto w-full transition-transform duration-500 group-hover:scale-105"
-                />
-
-                {/* Scrim + icon on hover, to signal the tile is clickable. */}
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/30 group-hover:opacity-100">
-                  <span className="rounded-full bg-white/90 p-2.5 shadow-sm">
-                    <Expand className="h-5 w-5 text-primary" />
-                  </span>
-                </div>
-              </div>
-
-              <figcaption className="border-t border-outline-variant bg-surface-container-lowest p-5">
-                <span className="font-label-caps text-label-caps font-semibold text-secondary">
-                  {image.category}
+              <button
+                type="button"
+                onClick={() => setOpenAt(index)}
+                aria-label={`View larger: ${image.title}`}
+                className="group block w-full cursor-zoom-in text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              >
+                {/* Height follows width at the photo's own ratio. */}
+                <span
+                  className="relative block overflow-hidden rounded-sm bg-surface-container"
+                  style={{ aspectRatio: `${image.width} / ${image.height}` }}
+                >
+                  <Image
+                    src={image.src}
+                    alt={image.alt}
+                    fill
+                    // A tile is about ROW_HEIGHT tall, a little more once its
+                    // row stretches; on phones it runs the full width.
+                    sizes={`(min-width: 640px) ${Math.round(ratio * ROW_HEIGHT * 1.4)}px, 100vw`}
+                    className="object-cover transition-[filter] duration-300 group-hover:brightness-90"
+                  />
                 </span>
-                <h3 className="mt-1 font-body-md text-body-md font-semibold leading-tight text-primary">
+                <span className="mt-2.5 block font-body-sm text-body-sm font-semibold leading-snug text-primary">
                   {image.title}
-                </h3>
-                <p className="mt-1.5 font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
-                  {image.description}
-                </p>
-              </figcaption>
-            </button>
-          </figure>
-        ))}
-      </div>
+                </span>
+                {filter === ALL && (
+                  <span className="block font-body-sm text-body-sm text-on-surface-variant">
+                    {image.category}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+        <li aria-hidden className="grow-[1000]" />
+      </ul>
 
-      {active && (
-        <div
-          ref={dialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${active.title} — image ${(openAt ?? 0) + 1} of ${images.length}`}
-          tabIndex={-1}
-          // Clicking the backdrop closes; the stopPropagation on the inner
-          // figure keeps a click on the photo itself from doing the same.
-          onClick={close}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-8"
-        >
-          <div className="flex w-full max-w-6xl items-center justify-between gap-4 pb-4 text-white">
-            <span className="font-label-caps text-label-caps text-white/70">
-              {(openAt ?? 0) + 1} / {images.length}
-            </span>
-            <button
-              type="button"
-              onClick={close}
-              aria-label="Close"
-              className="cursor-pointer rounded-full p-2 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <figure
-            onClick={(event) => event.stopPropagation()}
-            className="flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center gap-4"
-          >
-            <Image
-              src={active.fullSrc}
-              alt={active.alt}
-              width={active.width}
-              height={active.height}
-              sizes="100vw"
-              priority
-              className="max-h-[70vh] w-auto rounded-lg object-contain"
-            />
-            <figcaption className="max-w-2xl text-center">
-              <span className="font-label-caps text-label-caps font-semibold text-white/60">
-                {active.category}
-              </span>
-              <h2 className="mt-1 font-headline-sm text-headline-sm text-white">
-                {active.title}
-              </h2>
-              <p className="mt-1.5 font-body-sm text-body-sm leading-relaxed text-white/70">
-                {active.description}
-              </p>
-            </figcaption>
-          </figure>
-
-          {/* Stop propagation so the arrows do not close the dialog. */}
-          <div
-            onClick={(event) => event.stopPropagation()}
-            className="flex items-center gap-3 pt-4"
-          >
-            <button
-              type="button"
-              onClick={() => step(-1)}
-              aria-label="Previous image"
-              className="cursor-pointer rounded-full border border-white/20 p-3 text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => step(1)}
-              aria-label="Next image"
-              className="cursor-pointer rounded-full border border-white/20 p-3 text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
+      {openAt !== null && shown[openAt] && (
+        <Viewer images={shown} index={openAt} onIndex={setOpenAt} onClose={() => setOpenAt(null)} />
       )}
     </>
+  );
+};
+
+/**
+ * Full-screen viewer: the photo as large as the screen allows, its caption
+ * beside it on wide screens and below on narrow ones, and a strip of every
+ * photo along the bottom to jump between them. Arrow keys and swipes step
+ * through; Escape, the close button or a click on the backdrop closes it.
+ */
+const Viewer = ({
+  images,
+  index,
+  onIndex,
+  onClose,
+}: {
+  images: GalleryImage[];
+  index: number;
+  onIndex: (index: number) => void;
+  onClose: () => void;
+}) => {
+  const image = images[index];
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLOListElement>(null);
+  const swipeStart = useRef<number | null>(null);
+
+  const step = useCallback(
+    (delta: number) => onIndex((index + delta + images.length) % images.length),
+    [index, images.length, onIndex],
+  );
+
+  // Focus moves into the dialog on open and back to the tile that opened it on
+  // close; the page behind stops scrolling while it is open.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.focus();
+    return () => {
+      document.body.style.overflow = overflow;
+      opener?.focus();
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      else if (event.key === 'ArrowRight') step(1);
+      else if (event.key === 'ArrowLeft') step(-1);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose, step]);
+
+  // Keep the current thumbnail in view as the photo changes.
+  useEffect(() => {
+    stripRef.current?.children[index]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [index]);
+
+  const position = `${index + 1} of ${images.length}`;
+
+  return (
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${image.title}, photo ${position}`}
+      tabIndex={-1}
+      onClick={onClose}
+      className="fixed inset-0 z-[60] flex flex-col bg-black text-white outline-none"
+    >
+      <div className="flex items-center justify-between px-4 pt-4 sm:px-6">
+        <span className="font-body-sm text-body-sm tabular-nums text-white/60" aria-hidden>
+          {position}
+        </span>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="cursor-pointer rounded-full p-2 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <X className="h-6 w-6" />
+        </button>
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-1 lg:gap-8 lg:px-10">
+        {/* The photo. Clicks here don't close; a horizontal swipe steps. */}
+        <div
+          onClick={(event) => event.stopPropagation()}
+          onPointerDown={(event) => (swipeStart.current = event.clientX)}
+          onPointerUp={(event) => {
+            if (swipeStart.current === null) return;
+            const distance = event.clientX - swipeStart.current;
+            swipeStart.current = null;
+            if (Math.abs(distance) > 50) step(distance < 0 ? 1 : -1);
+          }}
+          className="relative min-h-0 touch-pan-y"
+        >
+          {/* Fills the area and scales to fit inside it, whatever the photo's
+              shape; an intrinsically sized img would stop at the width of
+              whichever file the browser picked. */}
+          <Image
+            key={image.id}
+            src={image.src}
+            alt={image.alt}
+            fill
+            sizes="(min-width: 1024px) calc(100vw - 22rem), 100vw"
+            preload
+            className="object-contain"
+          />
+          <button
+            type="button"
+            onClick={() => step(-1)}
+            aria-label="Previous photo"
+            className="absolute left-0 top-1/2 hidden -translate-y-1/2 cursor-pointer rounded-full bg-black/40 p-3 transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-white sm:block"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+          <button
+            type="button"
+            onClick={() => step(1)}
+            aria-label="Next photo"
+            className="absolute right-0 top-1/2 hidden -translate-y-1/2 cursor-pointer rounded-full bg-black/40 p-3 transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-white sm:block"
+          >
+            <ChevronRight className="h-6 w-6" />
+          </button>
+        </div>
+
+        <div onClick={(event) => event.stopPropagation()} className="max-w-prose lg:self-end lg:pb-2">
+          <p className="font-body-sm text-body-sm text-secondary-fixed-dim">{image.category}</p>
+          <h2 className="mt-1 font-headline-sm text-headline-sm text-white">{image.title}</h2>
+          <p className="mt-2 font-body-sm text-body-sm leading-relaxed text-white/70">{image.description}</p>
+        </div>
+      </div>
+
+      <ol
+        ref={stripRef}
+        onClick={(event) => event.stopPropagation()}
+        aria-label="All photos"
+        className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-4 sm:px-6 lg:justify-center lg:px-10"
+      >
+        {images.map((thumb, i) => (
+          <li key={thumb.id} className="shrink-0">
+            <button
+              type="button"
+              onClick={() => onIndex(i)}
+              aria-label={`Show ${thumb.title}`}
+              aria-current={i === index}
+              className={cn(
+                'relative block h-14 cursor-pointer overflow-hidden rounded-sm transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-16',
+                i === index ? 'opacity-100 ring-2 ring-white ring-offset-2 ring-offset-black' : 'opacity-45 hover:opacity-80',
+              )}
+              style={{ aspectRatio: `${thumb.width} / ${thumb.height}` }}
+            >
+              <Image src={thumb.src} alt="" fill sizes="110px" className="object-cover" />
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 };

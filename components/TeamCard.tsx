@@ -1,18 +1,56 @@
 import React from 'react';
 import { Mail, Phone } from 'lucide-react';
 import Image from 'next/image';
+import type { SizedImage } from '@/lib/media';
 
 interface TeamCardProps {
   name: string;
   title: string;
   description: string;
-  image: string | null;
+  /** The full-size portrait with its dimensions and focal point. */
+  image: SizedImage | null;
   tag: string;
   socials?: {
     phone?: string | null;
     email?: string | null;
   } | null;
 }
+
+/** Width of the frame as a fraction of its height (3:5). */
+const FRAME_RATIO = 3 / 5;
+
+/**
+ * `sizes` for a photo cropped to fill the frame. A photo wider than the frame
+ * is scaled to the frame's height, so it is drawn wider than the card — a
+ * landscape shot about 2.5× as wide. Telling the browser that width makes it
+ * download a file big enough to stay sharp after the crop, instead of one
+ * sized to the card and then enlarged.
+ */
+const coverSizes = ({ width, height }: SizedImage) => {
+  const factor = Math.max(1, width / height / FRAME_RATIO);
+  const px = (n: number) => `${Math.ceil(n * factor)}px`;
+  const vw = (n: number) => `${Math.ceil(n * factor)}vw`;
+  return `(min-width: 1280px) ${px(400)}, (min-width: 1024px) ${vw(33)}, (min-width: 640px) ${vw(50)}, ${vw(100)}`;
+};
+
+/**
+ * Turns the focal point (where the subject is, as a % of the photo) into the
+ * CSS object-position that puts that spot in the middle of the frame. The two
+ * are not the same: object-position 30% lines the photo's 30% point up with the
+ * frame's 30% point, so a face at 30% would still sit off to one side.
+ */
+const focusPosition = ({ width, height, focalX, focalY }: SizedImage) => {
+  const ratio = width / height;
+  // Share of the photo's width (or height) that fits in the frame.
+  const visibleX = Math.min(1, FRAME_RATIO / ratio);
+  const visibleY = Math.min(1, ratio / FRAME_RATIO);
+  const axis = (focal: number | null | undefined, visible: number) => {
+    if (visible >= 1) return 50;
+    const f = (focal ?? 50) / 100;
+    return Math.round(Math.min(1, Math.max(0, (f - visible / 2) / (1 - visible))) * 100);
+  };
+  return `${axis(focalX, visibleX)}% ${axis(focalY, visibleY)}%`;
+};
 
 export const TeamCard: React.FC<TeamCardProps> = ({
   name,
@@ -27,16 +65,19 @@ export const TeamCard: React.FC<TeamCardProps> = ({
 
   return (
     <div className="group flex flex-col border border-outline-variant hover:border-primary hover:-translate-y-1 transition-all duration-300 shadow-sm hover:shadow-md mt-6">
-      {/* A researcher with no portrait yet falls back to the empty tile rather
-          than handing next/image an empty src. */}
-      <div className="aspect-square bg-surface-container overflow-hidden relative">
+      {/* Every card uses the same tall 3:5 frame, so the photos line up at one
+          height and take up most of the card. Photos that are a different
+          shape are cropped to fill it, anchored on the focal point set on the
+          image in the admin panel (Media → the photo → focal point). */}
+      <div className="relative aspect-[3/5] overflow-hidden bg-surface-container">
         {image && (
           <Image
-            src={image}
+            src={image.src}
             alt={name}
             fill
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-            className="w-full h-full object-cover transition-all duration-500"
+            sizes={coverSizes(image)}
+            className="object-cover"
+            style={{ objectPosition: focusPosition(image) }}
           />
         )}
       </div>

@@ -41,7 +41,7 @@ export const Navbar = ({ overlay = false }: NavbarProps) => {
           <Image src="/argg.svg" alt="ARGG Logo" width={47} height={52} priority />
           <div className="flex flex-col">
             <span className='text-headline-md block sm:hidden'>ARGG</span>
-            <span className='text-headline-sm hidden sm:block'>ARGG</span>
+            <span className='text-headline-xs hidden sm:block'>ARGG</span>
             <span className="text-[15px] hidden sm:block font-normal -mt-1.5">Amateur Radio Group Ghana</span>
           </div>
         </Link>

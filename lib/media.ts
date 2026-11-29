@@ -27,6 +27,35 @@ export const imageSrc = (upload: UploadField, size?: SizeName): string | null =>
   return null;
 };
 
+/** An image's URL together with its real pixel dimensions. */
+export interface SizedImage {
+  src: string;
+  width: number;
+  height: number;
+  /** Focal point set in the admin panel, as percentages (50/50 is centre). */
+  focalX?: number | null;
+  focalY?: number | null;
+}
+
+/**
+ * Like `imageSrc`, but also returns the chosen file's width and height, so the
+ * caller can render it at its own aspect ratio instead of cropping it into a
+ * fixed frame. Falls back to the original when the derivative is missing, and
+ * returns null when there is no URL or no dimensions to go with it.
+ */
+export const imageData = (upload: UploadField, size?: SizeName): SizedImage | null => {
+  if (!upload || typeof upload !== 'object') return null;
+
+  const sized = size ? upload.sizes?.[size] : null;
+  if (sized?.url && sized.width && sized.height) {
+    return { src: sized.url, width: sized.width, height: sized.height, focalX: upload.focalX, focalY: upload.focalY };
+  }
+  if (upload.url && upload.width && upload.height) {
+    return { src: upload.url, width: upload.width, height: upload.height, focalX: upload.focalX, focalY: upload.focalY };
+  }
+  return null;
+};
+
 /**
  * Prefers the alt text stored on the upload, since an editor wrote it for that
  * specific image, and falls back to whatever the page knows the subject is.

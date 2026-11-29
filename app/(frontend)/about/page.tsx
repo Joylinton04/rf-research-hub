@@ -7,7 +7,7 @@ import { Footer } from '@/components/Footer';
 import { PageHero } from '@/components/PageHero';
 import { TeamCard } from '@/components/TeamCard';
 import { TeamLeaderCard } from '@/components/TeamLeaderCard';
-import { imageSrc } from '@/lib/media';
+import { imageData, imageSrc } from '@/lib/media';
 import { pageMetadata } from '@/lib/site';
 import type { Metadata } from 'next';
 
@@ -97,7 +97,7 @@ export default async function About() {
                     name={member.name}
                     title={member.title}
                     description={member.description}
-                    image={imageSrc(member.portrait, 'card')}
+                    image={imageData(member.portrait, 'feature')}
                     tag={member.tag}
                     socials={member.socials}
                   />

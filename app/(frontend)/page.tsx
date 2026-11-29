@@ -9,6 +9,7 @@ import { ProjectCard } from "@/components/ProjectCard";
 import { MediaGallery, type MediaItem } from "@/components/MediaGallery";
 import { HeroMedia, RevealGroup, RevealItem } from "@/components/Reveal";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
+import { HeroQuestion } from "@/components/HeroQuestion";
 import { imageAlt, imageSrc } from "@/lib/media";
 import { lexicalToParagraphs } from "@/lib/lexical";
 import { pageMetadata, siteDescription, siteName } from "@/lib/site";
@@ -176,27 +177,17 @@ export default async function Home() {
       <main className="flex-grow">
 
         {/* Hero Section */}
-        <section className="relative hero-pattern py-16 lg:py-24 px-6 lg:px-12 overflow-hidden border-b border-outline-variant min-h-[calc(100vh-100px)] min-[1441px]:min-h-[50vh] min-[1441px]:py-12 flex items-center">
+        <section className="relative hero-pattern py-16 lg:py-12 px-6 lg:px-12 overflow-hidden border-b border-outline-variant min-h-[80vh] lg:h-[80vh] flex items-center">
           <div className="w-full max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Page-load entrance: the copy staggers in line by line. */}
-            <RevealGroup className="lg:col-span-6 space-y-6 z-10">
+            <RevealGroup className="lg:col-span-5 space-y-6 z-10">
               <RevealItem>
                 <div className="inline-block rounded-full border px-4 py-1 text-label-caps font-semibold text-on-secondary-container">
                   Antenna &amp; RF Research &middot; KNUST
                 </div>
               </RevealItem>
-              {/* hero Title */}
-              <RevealItem>
-                <h1 className="font-headline-xl sm:text-headline-xl text-headline-lg text-primary leading-tight">
-                  {hero.title}
-                </h1>
-              </RevealItem>
-              {/* hero description */}
-              <RevealItem>
-                <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl whitespace-pre-line">
-                  {hero.description}
-                </p>
-              </RevealItem>
+              {/* hero title (typed out), then the description once it finishes */}
+              <HeroQuestion question={hero.title} answer={hero.description} />
               <RevealItem className="flex flex-wrap gap-4 pt-4">
                 <Link
                   href="/projects"
@@ -214,7 +205,7 @@ export default async function Home() {
               </RevealItem>
             </RevealGroup>
             {/* hero slideshow: photos from public/hero_images */}
-            <HeroMedia className="lg:col-span-6 relative" delay={0.2} fromScale={0.97}>
+            <HeroMedia className="lg:col-span-7 relative" delay={0.2} fromScale={0.97}>
               <HeroSlideshow />
             </HeroMedia>
           </div>
