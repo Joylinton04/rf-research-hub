@@ -47,7 +47,7 @@ const { docs } = await payload.find({ collection: 'projects' });
 
 Pages are statically prerendered. Each content collection and global has `afterChange`/`afterDelete` hooks that call `safeRevalidatePath` (`lib/revalidate.ts`) on the routes that show its data — when adding a collection or showing existing data on a new page, add the matching revalidation or edits will not appear. `safeRevalidatePath` swallows the error thrown outside a Next request (seed script, CLI).
 
-Exceptions still holding hard-coded arrays in the page component: `publications/page.tsx` (a `'use client'` page with year-filter state), `links/page.tsx`, and `tutorials/page.tsx` (a `noindex` placeholder).
+Exceptions still holding hard-coded arrays: `components/RecentPublications.tsx` (a `'use client'` year-filtered list rendered at the bottom of `/about`), `links/page.tsx`, and `tutorials/page.tsx` (a `noindex` placeholder).
 
 **Contact form:** `components/ContactForm.tsx` (react-hook-form + zod schema from `lib/contact.ts`) calls the server action in `app/(frontend)/contact/actions.ts`, which re-validates and writes a `contact-messages` row; that collection's hook sends the Resend notification.
 
@@ -59,7 +59,7 @@ Exceptions still holding hard-coded arrays in the page component: `publications/
 
 **Path aliases:** `@/*` maps to the repo root (`@/components/Navbar`, `@/lib/utils`); `@payload-config` maps to `payload.config.ts`.
 
-Most components are server components. `'use client'` appears where state or browser APIs are needed: `Navbar`, `ContactForm`, `ProjectExplorer`, `GalleryGrid`, `MediaGallery`, `PublicationItem`, `LiveTelemetry`, `Reveal` (entrance animations via `motion`), `NotFoundContent`, the Radix-based `components/ui/*`, and `publications/page.tsx`.
+Most components are server components. `'use client'` appears where state or browser APIs are needed: `Navbar`, `ContactForm`, `ProjectExplorer`, `GalleryGrid`, `MediaGallery`, `PublicationItem`, `RecentPublications`, `LiveTelemetry`, `Reveal` (entrance animations via `motion`), `NotFoundContent`, and the Radix-based `components/ui/*`.
 
 ## Moving the database
 
@@ -79,7 +79,7 @@ Spacing/layout tokens: `max-w-container-max` (1280px) plus `px-6 lg:px-12` is th
 
 ## Known gaps
 
-`/publications` exists and is in the sitemap but is not linked from `Navbar`. Its content, along with `/links` and `/tutorials`, is still hard-coded rather than in Payload. `README.md` is still the create-next-app default.
+There is no `/publications` route; publications appear only in the Recent Publications section of `/about`. That list, along with `/links` and `/tutorials`, is still hard-coded rather than in Payload. `README.md` is still the create-next-app default.
 
 ## Design Principles
 

@@ -19,7 +19,6 @@ const staticRoutes: { path: string; priority: number; changeFrequency: MetadataR
   { path: '/', priority: 1, changeFrequency: 'weekly' },
   { path: '/about', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/projects', priority: 0.9, changeFrequency: 'weekly' },
-  { path: '/publications', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/bootcamps', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/gallery', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/links', priority: 0.5, changeFrequency: 'monthly' },

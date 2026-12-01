@@ -4,9 +4,8 @@ import Link from 'next/link';
 export const Footer = () => {
   const links = [
     { name: 'University Home', href: '#' },
-    { name: 'Department of Engineering', href: '#' },
+    { name: 'Department of Telecommunications', href: '#' },
     { name: 'Privacy Policy', href: '#' },
-    { name: 'Accessibility', href: '#' },
   ];
 
   return (

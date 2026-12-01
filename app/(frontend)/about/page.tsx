@@ -7,6 +7,7 @@ import { Footer } from '@/components/Footer';
 import { PageHero } from '@/components/PageHero';
 import { TeamCard } from '@/components/TeamCard';
 import { TeamLeaderCard } from '@/components/TeamLeaderCard';
+import { RecentPublications } from '@/components/RecentPublications';
 import { imageData, imageSrc } from '@/lib/media';
 import { pageMetadata } from '@/lib/site';
 import type { Metadata } from 'next';
@@ -107,6 +108,7 @@ export default async function About() {
           </div>
         </section>
 
+        <RecentPublications />
       </main>
 
       <Footer />
